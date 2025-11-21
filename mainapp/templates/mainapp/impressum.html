@@ -1,0 +1,94 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TimePilot — Impressum</title>
+    <link rel="stylesheet" type="text/css" href="{% static 'css/all.css' %}">
+</head>
+<body>
+    <header>
+        <div class="header-left">
+            <img src="{% static 'bilder/TimePilotLogo.png' %}" alt="TimePilot Logo">
+            <p>TimePilot</p>  
+        </div>
+
+        <div class="header-right">
+            <p>Max Mustermann</p>
+            <img src="{% static 'bilder/logoutW.png' %}" alt="Logout">
+        </div>  
+    </header>
+
+    <div class="main">
+        <div class="impressum-container" style="background:#ffffffcc; padding:22px; border-radius:8px; max-width:900px; margin:16px auto; box-shadow:0 2px 8px rgba(0,0,0,0.08); font-weight:normal;">
+            <h1 style="margin-top:0;">Impressum</h1>
+
+            <h2>Angaben gemäß § 5 TMG</h2>
+            <p>
+                <strong>Projekt:</strong> TimePilot<br/>
+                <strong>Betreibende / Studierende:</strong><br/>
+                Tom Horeldt<br/>
+                Emirhan Gülec<br/>
+                David Wieland
+            </p>
+
+            <h3>Anschrift</h3>
+            <address>
+                [Straße Hausnummer]<br/>
+                [PLZ Ort]
+            </address>
+
+            <p><strong>Kontakt</strong><br/>
+            E‑Mail: <a href="mailto:kontakt@timepilot.example">kontakt@timepilot.example</a><br/>
+            Telefon: [Telefonnummer] (optional)</p>
+
+            <h3>Verantwortlich für den Inhalt gemäß § 55 RStV</h3>
+            <p>
+                [Name der verantwortlichen Person]<br/>
+                (Anschrift wie oben)
+            </p>
+
+            <h3>Haftungsausschluss / Disclaimer</h3>
+            <p>
+                Die Inhalte dieser Seite wurden mit größter Sorgfalt erstellt. Für die Richtigkeit, Vollständigkeit und Aktualität der Inhalte können wir jedoch keine Gewähr übernehmen. Dieses Projekt ist ein studentisches Projekt und stellt keine professionelle Dienstleistung dar.
+            </p>
+
+            <h3>Haftung für Links</h3>
+            <p>
+                Verweise und Links auf externe Websites liegen außerhalb unseres Verantwortungsbereichs. Für den Inhalt verlinkter Seiten sind ausschließlich deren Betreiber verantwortlich. Zum Zeitpunkt der Verlinkung waren keine Rechtsverstöße erkennbar; eine permanente inhaltliche Kontrolle der verlinkten Seiten ist ohne konkrete Hinweise auf Rechtsverstöße nicht zumutbar.
+            </p>
+
+            <h3>Urheberrecht</h3>
+            <p>
+                Die durch die Seitenbetreiber erstellten Inhalte und Werke auf diesen Seiten unterliegen dem deutschen Urheberrecht. Beiträge Dritter sind als solche gekennzeichnet. Die Vervielfältigung, Bearbeitung, Verbreitung und jede Art der Verwertung außerhalb der Grenzen des Urheberrechtes bedürfen der schriftlichen Zustimmung des jeweiligen Autors. Downloads und Kopien dieser Seite sind nur für den privaten, nicht kommerziellen Gebrauch gestattet.
+            </p>
+
+            <h3>Hosting / Provider</h3>
+            <p>
+                Hosting-Anbieter: [Name des Hosting-Anbieters]<br/>
+                Anbieter-Adresse: [Anschrift des Hosters]
+            </p>
+
+            <h3>Weitere Angaben (falls zutreffend)</h3>
+            <p>
+                Handelsregister: [falls vorhanden, Eintrag und Nummer]<br/>
+                Umsatzsteuer-ID: [falls vorhanden]
+            </p>
+
+            <hr/>
+            <footer style="margin-top:10px;">
+                <small>Stand: November 2025 — Studentisches Projekt</small>
+            </footer>
+        </div>
+    </div>
+
+    <footer>
+      <div class="footer-icons">
+          <a href="{% url 'impressum' %}"><img src="{% static 'bilder/impressumW.png' %}" alt="Impressum"></a>
+          <a href="{% url 'startseite' %}"><img src="{% static 'bilder/kalenderO.png' %}" alt="Kalender"></a>
+          <a href="{% url 'profilseite' %}"><img src="{% static 'bilder/profilW.png' %}" alt="Profil"></a>
+      </div>
+    </footer>
+</body>
+</html>

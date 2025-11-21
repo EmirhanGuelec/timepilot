@@ -1,0 +1,104 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TimePilot — Profil</title>
+    <script>
+        function togglePasswordEdit() {
+            const row = document.getElementById("passwort-row");
+            const valueSpan = document.getElementById("passwort-value");
+            const btn = row.querySelector("button");
+
+            if (!row.querySelector("input")) {
+                valueSpan.innerHTML = '<input type="password" id="new-passwort" placeholder="Neues Passwort" />';
+                btn.textContent = "Speichern";
+            } else {
+                const newPw = document.getElementById("new-passwort").value;
+                valueSpan.textContent = "********";
+                btn.textContent = "Ändern";
+                console.log("Neues Passwort:", newPw);
+            }
+        }
+
+        function toggleRoleEdit() {
+            const row = document.getElementById("rolle-row");
+            const valueSpan = document.getElementById("rolle-value");
+            const btn = row.querySelector("button");
+
+            if (!row.querySelector("select")) {
+                valueSpan.innerHTML = `
+                    <select id="rolle-select">
+                        <option value="VIP Anwender">VIP Anwender</option>
+                        <option value="Administrator">Administrator</option>
+                    </select>`;
+                btn.textContent = "Speichern";
+            } else {
+                const newRole = document.getElementById("rolle-select").value;
+                valueSpan.textContent = "Genehmigungsprozess läuft";
+                btn.textContent = "Ändern";
+                console.log("Neue Rolle (angefragt):", newRole);
+            }
+        }
+    </script>
+    <link rel="stylesheet" type="text/css" href="{% static 'css/index.css' %}">
+</head>
+<body>
+    <header>
+        <div class="header-left">
+            <img src="{% static 'bilder/TimePilotLogo.png' %}" alt="TimePilot Logo">
+            <p>TimePilot</p>  
+        </div>
+
+        <div class="header-right">
+            <p>Max Mustermann</p>
+            <img src="{% static 'bilder/logoutW.png' %}" alt="Logout">
+        </div>  
+    </header>
+
+    <div class="main">
+        <div class="profil-wrapper">
+            <div class="profil-card">
+                <h2>Mein Profil</h2>
+                <div class="profil-info">
+                    <div class="info-row">
+                        <span class="info-label">Vorname:</span>
+                        <span class="info-value">Max</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Nachname:</span>
+                        <span class="info-value">Mustermann</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">E-Mail:</span>
+                        <span class="info-value">max.mustermann@example.com</span>
+                    </div>
+
+                    <!-- Passwort -->
+                    <div class="info-row with-btn" id="passwort-row">
+                        <span class="info-label">Passwort:</span>
+                        <span class="info-value" id="passwort-value">********</span>
+                        <button class="action-btn" onclick="togglePasswordEdit()">Ändern</button>
+                    </div>
+
+                    <!-- Rolle -->
+                    <div class="info-row with-btn" id="rolle-row">
+                        <span class="info-label">Rolle:</span>
+                        <span class="info-value" id="rolle-value">Anwender</span>
+                        <button class="action-btn" onclick="toggleRoleEdit()">Ändern</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+      <div class="footer-icons">
+          <a href="{% url 'impressum' %}"><img src="{% static 'bilder/impressumW.png' %}" alt="Impressum"></a>
+          <a href="{% url 'startseite' %}"><img src="{% static 'bilder/kalenderO.png' %}" alt="Kalender"></a>
+          <a href="{% url 'profilseite' %}"><img src="{% static 'bilder/profilW.png' %}" alt="Profil"></a>
+      </div>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,410 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TimePilot — Startseite</title>
+    <script>
+        // Kalender- und UI-Funktionen (aus index.html, ohne single-page navigation)
+        function togglePasswordEdit() {
+            const row = document.getElementById("passwort-row");
+            if (!row) return;
+            const valueSpan = document.getElementById("passwort-value");
+            const btn = row.querySelector("button");
+
+            if (!row.querySelector("input")) {
+                valueSpan.innerHTML = '<input type="password" id="new-passwort" placeholder="Neues Passwort" />';
+                btn.textContent = "Speichern";
+            } else {
+                const newPw = document.getElementById("new-passwort").value;
+                valueSpan.textContent = "********";
+                btn.textContent = "Ändern";
+                console.log("Neues Passwort:", newPw);
+            }
+        }
+
+        function toggleRoleEdit() {
+            const row = document.getElementById("rolle-row");
+            if (!row) return;
+            const valueSpan = document.getElementById("rolle-value");
+            const btn = row.querySelector("button");
+
+            if (!row.querySelector("select")) {
+                valueSpan.innerHTML = `
+                    <select id="rolle-select">
+                        <option value="VIP Anwender">VIP Anwender</option>
+                        <option value="Administrator">Administrator</option>
+                    </select>`;
+                btn.textContent = "Speichern";
+            } else {
+                const newRole = document.getElementById("rolle-select").value;
+                valueSpan.textContent = "Genehmigungsprozess läuft";
+                btn.textContent = "Ändern";
+                console.log("Neue Rolle (angefragt):", newRole);
+            }
+        }
+
+        // Aktuelle Kalenderwoche
+        let currentDate = new Date();
+
+        function getWeekNumber(d) {
+            d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+            d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+            const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+            return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+        }
+
+        function formatMonth(date) {
+            const months = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 
+                          'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+            return months[date.getMonth()];
+        }
+
+        function updateCalendarHeader() {
+            const weekNumber = getWeekNumber(currentDate);
+            const month = formatMonth(currentDate);
+            const year = currentDate.getFullYear();
+
+            // Berechne das Datum für Montag dieser Woche
+            const monday = new Date(currentDate);
+            monday.setDate(monday.getDate() - (monday.getDay() || 7) + 1);
+
+            // Aktualisiere die Spaltenüberschriften mit Datum
+            const headerCells = document.querySelectorAll('thead th');
+            const days = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+            
+            for (let i = 1; i < headerCells.length; i++) {
+                const date = new Date(monday);
+                date.setDate(monday.getDate() + i - 1);
+                headerCells[i].textContent = `${days[i-1]}\n${date.getDate()}.${date.getMonth() + 1}`;
+            }
+
+            const today = new Date();
+            const isCurrentWeek = getWeekNumber(today) === weekNumber && 
+                                today.getFullYear() === year;
+
+            const headerText = `${month} ${year} – <span class="${isCurrentWeek ? 'current-week' : ''}">Woche ${weekNumber}</span>`;
+            const headerEl = document.querySelector('.kalender-header h2');
+            if (headerEl) headerEl.innerHTML = headerText;
+
+            if (isCurrentWeek) {
+                const todayIndex = today.getDay() || 7;
+                const cells = document.querySelectorAll('tbody td');
+                cells.forEach((cell, index) => {
+                    if (index % 7 === todayIndex - 1) {
+                        cell.classList.add('current-day');
+                    } else {
+                        cell.classList.remove('current-day');
+                    }
+                });
+            } else {
+                document.querySelectorAll('.current-day').forEach(cell => {
+                    cell.classList.remove('current-day');
+                });
+            }
+        }
+
+        function previousWeek() {
+            currentDate.setDate(currentDate.getDate() - 7);
+            updateCalendarHeader();
+        }
+
+        function nextWeek() {
+            currentDate.setDate(currentDate.getDate() + 7);
+            updateCalendarHeader();
+        }
+
+        // Kalender-Variablen
+        let isSelecting = false;
+        let startCell = null;
+        let endCell = null;
+        let selectedCells = [];
+        
+        function initializeCalendarEvents() {
+            const cells = document.querySelectorAll('tbody td');
+            
+            document.body.addEventListener('selectstart', (e) => {
+                if (isSelecting) {
+                    e.preventDefault();
+                }
+            });
+
+            cells.forEach((cell) => {
+                cell.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    isSelecting = true;
+                    startCell = cell;
+                    endCell = cell;
+                    clearSelection();
+                    cell.classList.add('selecting');
+                });
+
+                cell.addEventListener('mouseover', (e) => {
+                    if (!isSelecting) return;
+                    endCell = cell;
+                    updateSelection();
+                });
+            });
+
+            document.addEventListener('mouseup', (e) => {
+                if (isSelecting && startCell && endCell) {
+                    if (startCell === endCell) {
+                        const selection = window.getSelection();
+                        selection.removeAllRanges();
+                    }
+                    showWorkEntryModal();
+                }
+                isSelecting = false;
+            });
+
+            document.addEventListener('mouseleave', () => {
+                if (isSelecting) {
+                    isSelecting = false;
+                    clearSelection();
+                }
+            });
+        }
+
+        function clearSelection() {
+            selectedCells.forEach(cell => cell.classList.remove('selecting'));
+            selectedCells = [];
+        }
+
+        function updateSelection() {
+            clearSelection();
+            const startIndex = Array.from(startCell.parentNode.children).indexOf(startCell);
+            const endIndex = Array.from(endCell.parentNode.children).indexOf(endCell);
+            const startRow = startCell.parentNode.rowIndex;
+            const endRow = endCell.parentNode.rowIndex;
+
+            const minRow = Math.min(startRow, endRow);
+            const maxRow = Math.max(startRow, endRow);
+            const minCol = Math.min(startIndex, endIndex);
+            const maxCol = Math.max(startIndex, endIndex);
+
+            const rows = startCell.closest('tbody').rows;
+            for (let i = minRow - 1; i <= maxRow - 1; i++) {
+                for (let j = minCol; j <= maxCol; j++) {
+                    const cell = rows[i].cells[j];
+                    cell.classList.add('selecting');
+                    selectedCells.push(cell);
+                }
+            }
+        }
+
+        function toggleWorkTypeVisibility() {
+            const category = document.getElementById('work-category').value;
+            const workTypeGroup = document.querySelector('.work-type-group');
+            if (category === 'pause') {
+                workTypeGroup.style.display = 'none';
+            } else {
+                workTypeGroup.style.display = 'block';
+            }
+        }
+
+        function showWorkEntryModal() {
+            const startTime = startCell.parentNode.firstChild.textContent;
+            const endTime = endCell.parentNode.firstChild.textContent;
+            const startDayIndex = Array.from(startCell.parentNode.children).indexOf(startCell);
+            const endDayIndex = Array.from(endCell.parentNode.children).indexOf(endCell);
+            const days = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+            
+            let timeText = '';
+            if (startDayIndex === endDayIndex) {
+                timeText = `${days[startDayIndex - 1]}, ${startTime} - ${endTime}`;
+            } else {
+                timeText = `${days[startDayIndex - 1]} ${startTime} - ${days[endDayIndex - 1]} ${endTime}`;
+            }
+
+            document.getElementById('work-time').textContent = timeText;
+            document.getElementById('work-entry-modal').style.display = 'block';
+            toggleWorkTypeVisibility();
+        }
+
+        function saveWorkEntry() {
+            if (!startCell || !endCell) return;
+
+            const description = document.getElementById('work-description').value.trim();
+            if (!description) {
+                alert('Bitte geben Sie eine Beschreibung ein.');
+                return;
+            }
+
+            const category = document.getElementById('work-category').value;
+            const workType = category === 'pause' ? 'pause' : document.querySelector('input[name="work-type"]:checked').value;
+            
+            const categoryColors = {
+                'meeting': '#003c50',
+                'projekt': '#2c5282',
+                'pause': '#38a169',
+                'schulung': '#805ad5',
+                'sonstiges': '#718096'
+            };
+
+            const cellsByDay = {};
+            selectedCells.forEach(cell => {
+                const dayIndex = Array.from(cell.parentNode.children).indexOf(cell);
+                if (!cellsByDay[dayIndex]) {
+                    cellsByDay[dayIndex] = [];
+                }
+                cellsByDay[dayIndex].push(cell);
+            });
+
+            Object.entries(cellsByDay).forEach(([dayIndex, cells]) => {
+                const startTime = cells[0].parentNode.firstChild.textContent;
+                const endTime = cells[cells.length - 1].parentNode.firstChild.textContent;
+                
+                const entry = document.createElement('div');
+                entry.className = 'work-entry merged';
+                entry.style.backgroundColor = categoryColors[category];
+                const height = (cells.length * 40) - 2;
+                entry.style.height = height + 'px';
+                const typeSymbol = category === 'pause' ? '☕' : (workType === 'online' ? '🌐' : '👥');
+                entry.textContent = `${typeSymbol} ${description}`;
+                const typeText = category === 'pause' ? 'Pause' : (workType === 'online' ? 'Online' : 'Präsenz');
+                entry.title = `${category} (${typeText})\n${startTime} - ${endTime}\n${description}`;
+                cells[0].appendChild(entry);
+            });
+
+            closeModal();
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('work-entry-modal');
+            if (!modal) return;
+            modal.style.display = 'none';
+            const desc = document.getElementById('work-description');
+            if (desc) desc.value = '';
+            const cat = document.getElementById('work-category');
+            if (cat) cat.value = 'meeting';
+            clearSelection();
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('work-entry-modal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCalendarHeader();
+            initializeCalendarEvents();
+        });
+    </script>
+    <link rel="stylesheet" type="text/css" href="{% static 'css/all.css' %}">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/startseite.css' %}">
+</head>
+<body>
+    <header>
+        <div class="header-left">
+            <img src="{% static 'bilder/TimePilotLogo.png' %}" alt="TimePilot Logo">
+            <p>TimePilot</p>  
+        </div>
+
+        <div class="header-right">
+            <p>Max Mustermann</p>
+            <img src="{% static 'bilder/logoutW.png' %}" alt="Logout">
+        </div>  
+    </header>
+
+    <div class="main">
+        <div class="kalender-container">
+        <div class="kalender-header">
+          <div class="nav-buttons">
+            <button onclick="previousWeek()">&lt; Vorherige Woche</button>
+          </div>
+          <h2>Oktober 2025 – Woche 43</h2>
+          <div class="nav-buttons">
+            <button onclick="nextWeek()">Nächste Woche &gt;</button>
+          </div>
+        </div>
+
+        <!-- Modal für Arbeitseintrag -->
+        <div id="work-entry-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Arbeitseintrag erstellen</h3>
+                    <p id="work-time"></p>
+                </div>
+                <div class="modal-form">
+                    <div class="form-group">
+                        <label for="work-category">Kategorie:</label>
+                        <select id="work-category" onchange="toggleWorkTypeVisibility()">
+                            <option value="meeting">Meeting</option>
+                            <option value="projekt">Projektarbeit</option>
+                            <option value="pause">Pause</option>
+                            <option value="schulung">Schulung</option>
+                            <option value="sonstiges">Sonstiges</option>
+                        </select>
+                    </div>
+                    <div class="form-group work-type-group">
+                        <label>Arbeitsform:</label>
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="work-type" value="praesenz" checked>
+                                <span class="radio-text">Präsenz</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="work-type" value="online">
+                                <span class="radio-text">Online</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="work-description">Beschreibung:</label>
+                        <textarea id="work-description" rows="3"></textarea>
+                    </div>
+                    <div class="modal-buttons">
+                        <button class="modal-button cancel-button" onclick="closeModal()">Abbrechen</button>
+                        <button class="modal-button save-button" onclick="saveWorkEntry()">Speichern</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Zeit</th>
+              <th>Montag</th>
+              <th>Dienstag</th>
+              <th>Mittwoch</th>
+              <th>Donnerstag</th>
+              <th>Freitag</th>
+              <th>Samstag</th>
+              <th>Sonntag</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th class="uhrzeit">07:00</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th class="uhrzeit">08:00</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th class="uhrzeit">09:00</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th class="uhrzeit">10:00</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th class="uhrzeit">11:00</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th class="uhrzeit">12:00</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th class="uhrzeit">13:00</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th class="uhrzeit">14:00</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th class="uhrzeit">15:00</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th class="uhrzeit">16:00</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th class="uhrzeit">17:00</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th class="uhrzeit">18:00</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th class="uhrzeit">19:00</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th class="uhrzeit">20:00</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th class="uhrzeit">21:00</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th class="uhrzeit">22:00</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer>
+      <div class="footer-icons">
+          <a href="{% url 'impressum' %}"><img src="{% static 'bilder/impressumW.png' %}" alt="Impressum"></a>
+          <a href="{% url 'startseite' %}"><img src="{% static 'bilder/kalenderO.png' %}" alt="Kalender"></a>
+          <a href="{% url 'profilseite' %}"><img src="{% static 'bilder/profilW.png' %}" alt="Profil"></a>
+      </div>
+    </footer>
+</body>
+</html>
