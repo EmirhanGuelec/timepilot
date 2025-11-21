@@ -1,0 +1,57 @@
+name: Auto Backup
+on:
+  schedule:
+    - cron: '0 2 * * *' # täglich um 02:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+        with:
+          persist-credentials: true
+
+      - name: Ensure branch checked out
+        run: |
+          # When triggered by schedule the checkout can be in detached HEAD; ensure branch exists
+          BRANCH=${GITHUB_REF#refs/heads/}
+          if [ -z "$BRANCH" ] || [ "$BRANCH" = "$GITHUB_REF" ]; then
+            BRANCH=master
+          fi
+          git checkout -B "$BRANCH"
+
+      - name: Set Git identity
+        run: |
+          git config user.name "Emirhan Gülec"
+          git config user.email "emirhanguelec@gmail.com"
+
+      - name: Add and commit folders (exclude caches/migrations/static)
+        run: |
+          # Add all files in mainapp but exclude __pycache__, migrations and static directories
+          if [ -d mainapp ]; then
+            find mainapp \
+              -type d \( -name '__pycache__' -o -name 'migrations' -o -name 'static' \) -prune \
+              -o -type f -print0 | xargs -0 --no-run-if-empty git add -- || true
+          fi
+          # Add timepilot but exclude __pycache__ directories
+          if [ -d timepilot ]; then
+            find timepilot \
+              -type d -name '__pycache__' -prune -o -type f -print0 | xargs -0 --no-run-if-empty git add -- || true
+          fi
+          # If nothing staged, exit
+          if git diff --staged --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Auto backup: $(date -u +'%Y-%m-%d %H:%M:%S UTC')"
+
+      - name: Push changes
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: 0
+        run: |
+          git push
