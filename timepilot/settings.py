@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-2l^!(yl@t@#5s3v50@!5+)iv($f$ylica&q!1#4h8qa%1-26ud
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['161.35.194.155', 'localhost', '127.0.0.1']
 
 
 # Application definition
@@ -116,9 +116,6 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
-
-# Directory where `collectstatic` will place collected files
-STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

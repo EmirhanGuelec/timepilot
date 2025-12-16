@@ -1,0 +1,319 @@
+{% load static %}
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TimePilot — Startseite</title>
+    <script>
+        // Kalender- und UI-Funktionen (aus index.html, ohne single-page navigation)
+        function togglePasswordEdit() {
+            const row = document.getElementById("passwort-row");
+            if (!row) return;
+            const valueSpan = document.getElementById("passwort-value");
+            const btn = row.querySelector("button");
+
+            if (!row.querySelector("input")) {
+                valueSpan.innerHTML = '<input type="password" id="new-passwort" placeholder="Neues Passwort" />';
+                btn.textContent = "Speichern";
+            } else {
+                const newPw = document.getElementById("new-passwort").value;
+                valueSpan.textContent = "********";
+                btn.textContent = "Ändern";
+                console.log("Neues Passwort:", newPw);
+            }
+        }
+
+        function toggleRoleEdit() {
+            const row = document.getElementById("rolle-row");
+            if (!row) return;
+            const valueSpan = document.getElementById("rolle-value");
+            const btn = row.querySelector("button");
+
+            if (!row.querySelector("select")) {
+                valueSpan.innerHTML = `
+                    <select id="rolle-select">
+                        <option value="VIP Anwender">VIP Anwender</option>
+                        <option value="Administrator">Administrator</option>
+                    </select>`;
+                btn.textContent = "Speichern";
+            } else {
+                const newRole = document.getElementById("rolle-select").value;
+                valueSpan.textContent = "Genehmigungsprozess läuft";
+                btn.textContent = "Ändern";
+                console.log("Neue Rolle (angefragt):", newRole);
+            }
+        }
+
+        // Aktuelle Kalenderwoche
+        let currentDate = new Date();
+
+        function formatMonth(date) {
+            const months = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 
+                          'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+            return months[date.getMonth()];
+        }
+
+        function previousMonth() {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            renderCalendar();
+        }
+
+        function nextMonth() {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            renderCalendar();
+        }
+        
+        function renderCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            
+            // Update header
+            document.getElementById('month-year-header').textContent = 
+                `${formatMonth(currentDate)} ${year}`;
+            
+            // Erster Tag des Monats
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            
+            // Wochentag des ersten Tags (0 = Sonntag, anpassen auf Montag = 0)
+            let startDay = firstDay.getDay() - 1;
+            if (startDay === -1) startDay = 6;
+            
+            // Tage des vorherigen Monats
+            const prevMonthDays = new Date(year, month, 0).getDate();
+            
+            const grid = document.getElementById('calendar-grid');
+            
+            // Lösche alte Zellen (behalte Header)
+            const oldCells = grid.querySelectorAll('.calendar-cell');
+            oldCells.forEach(cell => cell.remove());
+            
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            // Vorheriger Monat
+            for (let i = startDay - 1; i >= 0; i--) {
+                const day = prevMonthDays - i;
+                const cell = createDayCell(day, true, year, month - 1);
+                grid.appendChild(cell);
+            }
+            
+            // Aktueller Monat
+            for (let day = 1; day <= lastDay.getDate(); day++) {
+                const cellDate = new Date(year, month, day);
+                cellDate.setHours(0, 0, 0, 0);
+                const isToday = cellDate.getTime() === today.getTime();
+                const cell = createDayCell(day, false, year, month, isToday);
+                grid.appendChild(cell);
+            }
+            
+            // Nächster Monat (auffüllen auf vollständige Wochen)
+            const totalCells = grid.querySelectorAll('.calendar-cell').length;
+            const remainingCells = 42 - totalCells; // 6 Wochen
+            for (let day = 1; day <= remainingCells; day++) {
+                const cell = createDayCell(day, true, year, month + 1);
+                grid.appendChild(cell);
+            }
+            
+            // Berichte laden
+            loadBerichteForMonth();
+        }
+        
+        function createDayCell(day, isOtherMonth, year, month, isToday = false) {
+            const cell = document.createElement('div');
+            cell.className = 'calendar-cell';
+            if (isOtherMonth) cell.classList.add('other-month');
+            if (isToday) cell.classList.add('today');
+            
+            cell.dataset.date = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            
+            const dayNumber = document.createElement('div');
+            dayNumber.className = 'day-number';
+            dayNumber.textContent = day;
+            cell.appendChild(dayNumber);
+            
+            return cell;
+        }
+        
+        function loadBerichteForMonth() {
+            {% if berichte_json %}
+            const berichte = {{ berichte_json|safe }};
+            
+            berichte.forEach(bericht => {
+                const cell = document.querySelector(`[data-date="${bericht.datum}"]`);
+                if (cell && !cell.classList.contains('other-month')) {
+                    const marker = document.createElement('div');
+                    marker.className = 'bericht-marker';
+                    marker.textContent = `${bericht.modul} (${Math.floor(bericht.minuten/60)}h ${bericht.minuten%60}m)`;
+                    marker.title = bericht.bericht;
+                    marker.onclick = (e) => {
+                        e.stopPropagation();
+                        alert(`Modul: ${bericht.modul}\nDauer: ${Math.floor(bericht.minuten/60)}h ${bericht.minuten%60}m\nBericht: ${bericht.bericht}`);
+                    };
+                    cell.appendChild(marker);
+                }
+            });
+            {% endif %}
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            renderCalendar();
+        });
+            };
+
+            const cellsByDay = {};
+            selectedCells.forEach(cell => {
+                const dayIndex = Array.from(cell.parentNode.children).indexOf(cell);
+                if (!cellsByDay[dayIndex]) {
+                    cellsByDay[dayIndex] = [];
+                }
+                cellsByDay[dayIndex].push(cell);
+            });
+
+            Object.entries(cellsByDay).forEach(([dayIndex, cells]) => {
+                const startTime = cells[0].parentNode.firstChild.textContent;
+                const endTime = cells[cells.length - 1].parentNode.firstChild.textContent;
+                
+                const entry = document.createElement('div');
+                entry.className = 'work-entry merged';
+                entry.style.backgroundColor = categoryColors[category];
+                const height = (cells.length * 40) - 2;
+                entry.style.height = height + 'px';
+                const typeSymbol = category === 'pause' ? '☕' : (workType === 'online' ? '🌐' : '👥');
+                entry.textContent = `${typeSymbol} ${description}`;
+                const typeText = category === 'pause' ? 'Pause' : (workType === 'online' ? 'Online' : 'Präsenz');
+                entry.title = `${category} (${typeText})\n${startTime} - ${endTime}\n${description}`;
+                cells[0].appendChild(entry);
+            });
+
+            closeModal();
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('work-entry-modal');
+            if (!modal) return;
+            modal.style.display = 'none';
+            const desc = document.getElementById('work-description');
+            if (desc) desc.value = '';
+            const cat = document.getElementById('work-category');
+            if (cat) cat.value = 'meeting';
+            clearSelection();
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('work-entry-modal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCalendarHeader();
+            initializeCalendarEvents();
+            loadArbeitsberichte();
+        });
+        
+        // Lade Arbeitsberichte und zeige sie im Kalender
+        function loadArbeitsberichte() {
+            {% if berichte_json %}
+            const berichte = {{ berichte_json|safe }};
+            
+            berichte.forEach(bericht => {
+                const datum = new Date(bericht.datum);
+                const dayOfWeek = datum.getDay() || 7; // Sonntag = 0 -> 7
+                
+                // Berechne Montag der aktuellen Woche
+                const monday = new Date(currentDate);
+                monday.setDate(monday.getDate() - (monday.getDay() || 7) + 1);
+                monday.setHours(0, 0, 0, 0);
+                
+                // Prüfe ob Bericht in aktueller Woche
+                const berichtDate = new Date(datum);
+                berichtDate.setHours(0, 0, 0, 0);
+                const sunday = new Date(monday);
+                sunday.setDate(sunday.getDate() + 6);
+                
+                if (berichtDate >= monday && berichtDate <= sunday) {
+                    // Finde die richtige Zelle (Spalte = Tag, Zeile = anhand Minuten)
+                    const stunden = Math.floor(bericht.minuten / 60);
+                    const cells = document.querySelectorAll(`tbody tr td:nth-child(${dayOfWeek})`);
+                    
+                    // Zeige Bericht in passender Zeile (vereinfacht: ab 7 Uhr)
+                    if (cells.length > 0) {
+                        const cell = cells[0]; // Nimm erste verfügbare Zelle des Tages
+                        
+                        // Erstelle Bericht-Anzeige
+                        const div = document.createElement('div');
+                        div.className = 'arbeitsbericht-entry';
+                        div.style.cssText = 'background: #4CAF50; color: white; padding: 4px; margin: 2px; border-radius: 3px; font-size: 11px; cursor: pointer;';
+                        div.textContent = `${bericht.modul} (${Math.floor(bericht.minuten/60)}h ${bericht.minuten%60}m)`;
+                        div.title = bericht.bericht;
+                        
+                        // Click-Event für Details
+                        div.onclick = (e) => {
+                            e.stopPropagation();
+                            alert(`Modul: ${bericht.modul}\nDauer: ${Math.floor(bericht.minuten/60)}h ${bericht.minuten%60}m\nBericht: ${bericht.bericht}`);
+                        };
+                        
+                        cell.appendChild(div);
+                    }
+                }
+            });
+            {% endif %}
+        }
+    </script>
+    <link rel="stylesheet" type="text/css" href="{% static 'css/all.css' %}">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/startseite.css' %}">
+</head>
+<body>
+    <header>
+        <div class="header-left">
+            <img src="{% static 'bilder/TimePilotLogo.png' %}" alt="TimePilot Logo">
+            <p>TimePilot</p>  
+        </div>
+
+        <div class="header-right">
+            <p>{{ user_name }}</p>
+            <a href="{% url 'logout' %}"><img src="{% static 'bilder/logoutW.png' %}" alt="Logout"></a>
+        </div>  
+    </header>
+
+    <div class="main">
+        <div style="text-align: center; margin: 20px 0;">
+            <a href="{% url 'arbeitsberichte_liste' %}" style="display: inline-block; padding: 12px 30px; background-color: #4CAF50; color: white; text-decoration: none; border-radius: 5px; font-size: 16px; font-weight: bold;">
+                📊 Meine Arbeitsberichte
+            </a>
+        </div>
+        <div class="kalender-container">
+          <div class="kalender-header">
+            <div class="nav-buttons">
+              <button onclick="previousMonth()">&lt; Vorheriger Monat</button>
+            </div>
+            <h2 id="month-year-header">November 2025</h2>
+            <div class="nav-buttons">
+              <button onclick="nextMonth()">Nächster Monat &gt;</button>
+            </div>
+          </div>
+
+          <div class="calendar-grid" id="calendar-grid">
+            <!-- Wochentag-Header -->
+            <div class="calendar-day-header">Mo</div>
+            <div class="calendar-day-header">Di</div>
+            <div class="calendar-day-header">Mi</div>
+            <div class="calendar-day-header">Do</div>
+            <div class="calendar-day-header">Fr</div>
+            <div class="calendar-day-header">Sa</div>
+            <div class="calendar-day-header">So</div>
+            <!-- Calendar cells werden per JavaScript generiert -->
+          </div>
+        </div>
+    </div>
+
+    <footer>
+      <div class="footer-icons">
+          <a href="{% url 'impressum' %}"><img src="{% static 'bilder/impressumW.png' %}" alt="Impressum"></a>
+          <a href="{% url 'startseite' %}"><img src="{% static 'bilder/kalenderO.png' %}" alt="Kalender"></a>
+          <a href="{% url 'profilseite' %}"><img src="{% static 'bilder/profilW.png' %}" alt="Profil"></a>
+          {% if is_admin %}
+          <a href="{% url 'verwaltungsseite' %}"><img src="{% static 'bilder/verwaltungW.png' %}" alt="Verwaltung"></a>
+          {% endif %}

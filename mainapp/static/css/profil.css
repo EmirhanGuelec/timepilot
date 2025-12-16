@@ -1,0 +1,94 @@
+body {
+    background-color: #f8f4ef;
+    margin: 0;
+    font-family: Arial;
+    font-weight: bold;
+}
+.main {
+    padding-top: 60px;
+    padding-bottom: 60px;
+    box-sizing: border-box;
+}
+
+/* Header / Footer shared across pages */
+header {
+    background-color: #003c50;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 60px;
+    color: #f8f4ef;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 40px;
+    box-sizing: border-box;
+}
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.header-left img { height: 45px; }
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.header-right img { width: 24px; height: 24px; cursor: pointer; }
+
+footer {
+    background-color: #003c50;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 60px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.footer-icons {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 90%;
+}
+.footer-icons img {
+    width: 40px;
+    height: 40px;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+.footer-icons img:hover { transform: scale(1.2); }
+
+.profilseite {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #f8f4ef;
+}
+.profil-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+}
+.profil-card {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 40px 50px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+    width: 480px;
+    text-align: left;
+    margin-top: 8%;
+}
+.profil-card h2 { color: #003c50; margin-bottom: 30px; text-align: center; letter-spacing: 0.5px; }
+.profil-info { display: flex; flex-direction: column; gap: 18px; }
+.info-row { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 6px; }
+.info-label { color: #003c50; font-weight: bold; flex-basis: 40%; }
+.info-value { flex-basis: 60%; text-align: right; color: #444; }
+.with-btn { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; }
+.action-btn { background-color: #003c50; color: #fff; border: none; border-radius: 8px; padding: 6px 12px; cursor: pointer; transition: background-color 0.2s ease; }
+.action-btn:hover { background-color: #005b75; }

@@ -1,0 +1,287 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TimePilot — Admin Dashboard</title>
+    <link rel="stylesheet" href="{% static 'css/index.css' %}">
+    <style>
+        .admin-container {
+            max-width: 1400px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+        
+        .section {
+            background: white;
+            padding: 25px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .section h2 {
+            margin-top: 0;
+            color: #333;
+            border-bottom: 2px solid #4CAF50;
+            padding-bottom: 10px;
+        }
+        
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        .table th,
+        .table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .table th {
+            background-color: #f5f5f5;
+            font-weight: bold;
+        }
+        
+        .table tr:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .badge-admin {
+            background-color: #ff9800;
+            color: white;
+        }
+        
+        .badge-vip {
+            background-color: #2196F3;
+            color: white;
+        }
+        
+        .badge-user {
+            background-color: #9E9E9E;
+            color: white;
+        }
+        
+        .badge-active {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        .badge-inactive {
+            background-color: #f44336;
+            color: white;
+        }
+        
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 13px;
+            margin-right: 5px;
+        }
+        
+        .btn-success {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        .btn-danger {
+            background-color: #f44336;
+            color: white;
+        }
+        
+        .btn-warning {
+            background-color: #ff9800;
+            color: white;
+        }
+        
+        .messages {
+            margin-bottom: 20px;
+        }
+        
+        .alert {
+            padding: 12px 20px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .alert-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .alert-warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">TimePilot — Admin</div>
+        <nav>
+            <a href="{% url 'startseite' %}">Startseite</a>
+            <a href="{% url 'arbeitsberichte_liste' %}">Berichte</a>
+            <a href="{% url 'admin_dashboard' %}" class="active">Admin</a>
+            <a href="{% url 'profilseite' %}">Profil</a>
+            <a href="{% url 'logout' %}">Logout</a>
+        </nav>
+        <div class="user-info">{{ user_name }}</div>
+    </header>
+
+    <div class="admin-container">
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <h1>Administrator Dashboard</h1>
+        
+        <!-- Pending Role Requests -->
+        <div class="section">
+            <h2>Ausstehende Rollenanfragen ({{ pending_requests.count }})</h2>
+            {% if pending_requests %}
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>E-Mail</th>
+                        <th>Aktuelle Rolle</th>
+                        <th>Beantragte Rolle</th>
+                        <th>Aktionen</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in pending_requests %}
+                    <tr>
+                        <td>{{ user.first_name }} {{ user.last_name }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            {% if user.role %}
+                                <span class="badge badge-{% if user.role.name == 'Administrator' %}admin{% elif user.role.name == 'VIP Anwender' %}vip{% else %}user{% endif %}">
+                                    {{ user.role.name }}
+                                </span>
+                            {% else %}
+                                <span class="badge badge-user">Keine Rolle</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge badge-{% if user.role_request_pending.name == 'Administrator' %}admin{% elif user.role_request_pending.name == 'VIP Anwender' %}vip{% else %}user{% endif %}">
+                                {{ user.role_request_pending.name }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{% url 'admin_approve_role_request' user.id %}" 
+                               class="btn btn-success"
+                               onclick="return confirm('Rollenanfrage genehmigen?')">Genehmigen</a>
+                            <a href="{% url 'admin_reject_role_request' user.id %}" 
+                               class="btn btn-danger"
+                               onclick="return confirm('Rollenanfrage ablehnen?')">Ablehnen</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p>Keine ausstehenden Rollenanfragen.</p>
+            {% endif %}
+        </div>
+        
+        <!-- All Users -->
+        <div class="section">
+            <h2>Alle Benutzer ({{ all_users.count }})</h2>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>E-Mail</th>
+                        <th>Rolle</th>
+                        <th>Status</th>
+                        <th>Registriert</th>
+                        <th>Aktionen</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in all_users %}
+                    <tr>
+                        <td>{{ user.id }}</td>
+                        <td>{{ user.first_name }} {{ user.last_name }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            {% if user.role %}
+                                <span class="badge badge-{% if user.role.name == 'Administrator' %}admin{% elif user.role.name == 'VIP Anwender' %}vip{% else %}user{% endif %}">
+                                    {{ user.role.name }}
+                                </span>
+                            {% else %}
+                                <span class="badge badge-user">Keine Rolle</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge badge-{% if user.is_active %}active{% else %}inactive{% endif %}">
+                                {% if user.is_active %}Aktiv{% else %}Gesperrt{% endif %}
+                            </span>
+                        </td>
+                        <td>{{ user.created_at|date:"d.m.Y H:i" }}</td>
+                        <td>
+                            <a href="{% url 'admin_toggle_user_active' user.id %}" 
+                               class="btn btn-warning"
+                               onclick="return confirm('Status ändern?')">
+                                {% if user.is_active %}Sperren{% else %}Entsperren{% endif %}
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Modules -->
+        <div class="section">
+            <h2>Module ({{ modules.count }})</h2>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Beschreibung</th>
+                        <th>Erstellt</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for modul in modules %}
+                    <tr>
+                        <td>{{ modul.name }}</td>
+                        <td>{{ modul.description }}</td>
+                        <td>{{ modul.created_at|date:"d.m.Y" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

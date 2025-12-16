@@ -1,0 +1,65 @@
+# Django-spezifische Dateien
+*.pyc
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Datenbank
+*.sqlite3
+*.db
+db.sqlite3
+
+# Backups
+backups/
+*.backup
+*.sql
+
+# Django static files (gesammelt)
+/static_root/
+/staticfiles/
+
+# Media files (User Uploads)
+/media/
+
+# Umgebungsvariablen und Secrets
+.env
+.env.local
+*.env
+secrets.json
+
+# IDE und Editor Dateien
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Python Virtual Environment
+venv/
+env/
+ENV/
+.venv
+
+# Logs
+*.log
+logs/
+*.log.*
+
+# Django Sessions und Cache
+*.session
+.cache/
+
+# Coverage und Tests
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+
+# OS-spezifisch
+Thumbs.db
+.DS_Store
+
+# Node modules (falls du Frontend-Tools nutzt)
+node_modules/
+npm-debug.log

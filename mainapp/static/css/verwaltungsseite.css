@@ -1,0 +1,82 @@
+/* Shared styles used by all pages */
+body {
+    background-color: #f8f4ef;
+    margin: 0;
+    font-family: Arial;
+    font-weight: bold;
+}
+.main {
+    padding-top: 60px;
+    padding-bottom: 60px;
+    box-sizing: border-box;
+}
+
+/* Header / Footer shared across pages */
+header {
+    background-color: #003c50;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 60px;
+    color: #f8f4ef;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 40px;
+    box-sizing: border-box;
+}
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.header-left img { height: 45px; }
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.header-right img { width: 24px; height: 24px; cursor: pointer; }
+
+footer {
+    background-color: #003c50;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 60px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.footer-icons {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 90%;
+}
+.footer-icons img {
+    width: 40px;
+    height: 40px;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+.footer-icons img:hover { transform: scale(1.2); }
+.verwaltung-container { max-width:1100px; margin:10px auto; }
+        .verwaltung-grid { display:flex; gap:20px; align-items:flex-start; }
+        .user-panel, .requests-panel { background:#fff; border-radius:8px; padding:16px; box-shadow:0 1px 6px rgba(0,0,0,0.06); }
+        .user-panel { flex: 0 0 40%; }
+        .requests-panel { flex: 1 1 60%; }
+        .user-list, .requests-list { list-style:none; padding:0; margin:0; max-height:420px; overflow:auto; }
+        .user-list li, .requests-list li { padding:10px; border-bottom:1px solid #eee; cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
+        .user-list li:hover, .requests-list li:hover { background:#f4f9ff; }
+        .user-list li.active { background:#eaf6ff; font-weight:600; }
+        .user-details { margin-top:10px; font-size:0.95em; }
+        .btn { background:#003c50; color:#fff; border:none; padding:6px 10px; border-radius:4px; cursor:pointer; }
+        .btn.secondary { background:#6c757d; }
+        .small-btn { padding:4px 8px; font-size:0.9em; }
+        /* Modal */
+        .modal { display:none; position:fixed; z-index:2000; left:0; top:0; width:100%; height:100%; overflow:auto; background:rgba(0,0,0,0.4); }
+        .modal-content { background:#fff; margin:8% auto; padding:20px; border-radius:8px; width:90%; max-width:560px; box-shadow:0 4px 20px rgba(0,0,0,0.2); }
+        .modal .close { float:right; font-size:1.4em; cursor:pointer; }

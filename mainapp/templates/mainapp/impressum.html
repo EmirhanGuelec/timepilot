@@ -15,8 +15,8 @@
         </div>
 
         <div class="header-right">
-            <p>Max Mustermann</p>
-            <img src="{% static 'bilder/logoutW.png' %}" alt="Logout">
+            <p>{{ user_name }}</p>
+            <a href="{% url 'logout' %}"><img src="{% static 'bilder/logoutW.png' %}" alt="Logout"></a>
         </div>  
     </header>
 
@@ -85,9 +85,12 @@
 
     <footer>
       <div class="footer-icons">
-          <a href="{% url 'impressum' %}"><img src="{% static 'bilder/impressumW.png' %}" alt="Impressum"></a>
-          <a href="{% url 'startseite' %}"><img src="{% static 'bilder/kalenderO.png' %}" alt="Kalender"></a>
+          <a href="{% url 'impressum' %}"><img src="{% static 'bilder/impressumO.png' %}" alt="Impressum"></a>
+          <a href="{% url 'startseite' %}"><img src="{% static 'bilder/kalenderW.png' %}" alt="Kalender"></a>
           <a href="{% url 'profilseite' %}"><img src="{% static 'bilder/profilW.png' %}" alt="Profil"></a>
+          {% if is_admin %}
+          <a href="{% url 'verwaltungsseite' %}"><img src="{% static 'bilder/verwaltungW.png' %}" alt="Verwaltung"></a>
+          {% endif %}
       </div>
     </footer>
 </body>
