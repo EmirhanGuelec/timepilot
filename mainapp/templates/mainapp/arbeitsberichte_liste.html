@@ -128,6 +128,10 @@
             <div style="display:flex; gap:10px; align-items:center;">
                 <a href="{% url 'arbeitsbericht_erstellen' %}" class="btn btn-primary">+ Neuer Bericht</a>
                 <a href="{% url 'zeit_bericht' %}" class="btn btn-secondary">Zeitbericht anzeigen / Drucken</a>
+                <button id="download-json-btn" class="btn btn-secondary">Download JSON</button>
+                <label class="btn btn-secondary" for="upload-json-input" style="margin:0; cursor:pointer;">Upload JSON
+                    <input id="upload-json-input" type="file" name="data_file" accept=".json" style="display:none;" />
+                </label>
             </div>
         </div>
         
@@ -177,5 +181,88 @@
           {% endif %}
       </div>
     </footer>
+    
+    <!-- Hidden upload form to submit JSON -->
+    <form id="upload-json-form" method="post" action="{% url 'import_user_data' %}" enctype="multipart/form-data" style="display:none;">
+        {% csrf_token %}
+        <input type="file" id="upload-json-file" name="data_file" accept=".json" />
+        <input type="hidden" name="target_email" id="upload-target-email" value="" />
+    </form>
+
+    <!-- Admin selection modal for download -->
+    <div id="admin-download-modal" style="display:none; position:fixed; left:0; right:0; top:0; bottom:0; background:rgba(0,0,0,0.5); align-items:center; justify-content:center;">
+        <div style="background:#fff; padding:20px; border-radius:6px; width:90%; max-width:480px;">
+            <h3>Wähle Benutzer zum Herunterladen</h3>
+            {% if all_users %}
+            <select id="admin-user-select" style="width:100%; padding:8px; margin-top:8px;">
+                <option value="">-- Bitte wählen --</option>
+                {% for u in all_users %}
+                <option value="{{ u.email }}">{{ u.display }}</option>
+                {% endfor %}
+            </select>
+            {% else %}
+            <p>Keine Benutzer verfügbar.</p>
+            {% endif %}
+            <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+                <button id="admin-download-cancel" class="btn btn-secondary">Abbrechen</button>
+                <button id="admin-download-confirm" class="btn btn-primary">Herunterladen</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function(){
+            const isAdmin = {{ is_admin|yesno:"true,false" }};
+
+            // Upload handling: forward selected file into hidden form and submit
+            const uploadInput = document.getElementById('upload-json-input');
+            const uploadFileInput = document.getElementById('upload-json-file');
+            const uploadForm = document.getElementById('upload-json-form');
+            const uploadTargetEmail = document.getElementById('upload-target-email');
+
+            uploadInput && uploadInput.addEventListener('change', function(ev){
+                const f = ev.target.files[0];
+                if (!f) return;
+                if (!f.name.endsWith('.json')) { alert('Bitte nur .json Dateien hochladen.'); return; }
+                // put file into visible file input inside the form
+                uploadFileInput.files = ev.target.files;
+                // if admin, ask which user to import into
+                if (isAdmin) {
+                    const email = prompt('Email des Zielbenutzers (leer = Ihr eigenes Konto):');
+                    if (email) uploadTargetEmail.value = email;
+                }
+                uploadForm.submit();
+            });
+
+            // Download handling
+            const downloadBtn = document.getElementById('download-json-btn');
+            const adminModal = document.getElementById('admin-download-modal');
+            const adminCancel = document.getElementById('admin-download-cancel');
+            const adminConfirm = document.getElementById('admin-download-confirm');
+            const adminSelect = document.getElementById('admin-user-select');
+
+            downloadBtn && downloadBtn.addEventListener('click', function(){
+                if (isAdmin) {
+                    // show modal
+                    adminModal.style.display = 'flex';
+                } else {
+                    // non-admin: direct download (current user's data)
+                    window.location.href = '{% url "export_user_data" %}';
+                }
+            });
+
+            adminCancel && adminCancel.addEventListener('click', function(ev){ ev.preventDefault(); adminModal.style.display = 'none'; });
+
+            adminConfirm && adminConfirm.addEventListener('click', function(ev){
+                ev.preventDefault();
+                const email = adminSelect ? adminSelect.value : '';
+                if (!email) { alert('Bitte einen Benutzer auswählen.'); return; }
+                // navigate to export endpoint with email param
+                const url = new URL('{% url "export_user_data" %}', window.location.origin);
+                url.searchParams.set('email', email);
+                window.location.href = url.toString();
+            });
+        })();
+    </script>
 </body>
 </html>
