@@ -1,8 +1,7 @@
 """
-Backend Package - Exports all backend functions
+Sorgt dafür das, dass backend verzeichnis zu einem Python Paket wird
 """
-
-# Auth
+# verifizierung
 from .login import login
 from .register import register
 
@@ -45,7 +44,7 @@ from .rollen import (
     admin_reject_role_request,
 )
 
-# Data Export/Import
+# Daten upload download
 from .upload_download import (
     export_user_data,
     import_user_data,

@@ -9,40 +9,22 @@ from datetime import datetime
 
 
 def zeit_bericht(request):
-    """Generates a per-user time summary per module and renders a printable A4 report.
-
-    Admins may view other users' reports by providing a `user_id` GET parameter.
-    Regular users only see their own data.
+    """Zusammenfassen der Arbeitsberichte anzeigen als dinA4 
     """
-    session_user_id = request.session.get('user_id')
-    if not session_user_id:
+    user_id = request.session.get('user_id')
+    if not user_id:
         return redirect('login')
 
-    # Determine which user's report to show
-    target_user = None
-    requested_user_id = request.GET.get('user_id')
-    if requested_user_id:
-        # Only allow admins to request arbitrary user reports
-        try:
-            if not is_user_permitted(int(session_user_id), 'admin'):
-                return HttpResponse('Admin permission required', status=403)
-        except Exception:
-            return HttpResponse('Admin permission required', status=403)
-        try:
-            target_user = User.objects.get(id=int(requested_user_id))
-        except User.DoesNotExist:
-            return HttpResponse('User not found', status=404)
-    else:
-        try:
-            target_user = User.objects.get(id=session_user_id)
-        except User.DoesNotExist:
-            request.session.flush()
-            return redirect('login')
+    try:
+        user = User.objects.get(id=user_id)
+    except User.DoesNotExist:
+        request.session.flush()
+        return redirect('login')
 
     # Aggregate minutes per module
     aggregates = (
         Arbeitsbericht.objects
-        .filter(user=target_user)
+        .filter(user=user)
         .values('modul__id', 'modul__name')
         .annotate(total_min=Sum('minuten'))
         .order_by('-total_min')
@@ -70,12 +52,11 @@ def zeit_bericht(request):
     total_str = f"{total_hours}h {total_remaining}m" if total_hours else f"{total_remaining}m"
 
     context = {
-        'user_name': f"{target_user.first_name} {target_user.last_name}",
+        'user_name': f"{user.first_name} {user.last_name}",
         'rows': rows,
         'total_minutes': total_minutes,
         'total_str': total_str,
         'generated_at': datetime.now(),
-        'is_admin_view': requested_user_id is not None and (session_user_id != int(requested_user_id)),
     }
 
     return render(request, 'mainapp/zeit_bericht.html', context)

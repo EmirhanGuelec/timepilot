@@ -1,11 +1,9 @@
-"""
-Main views module - imports all views from backend package
-"""
+
 from django.shortcuts import redirect
 
-# Import all backend functions
+
 from mainapp.backend import (
-    # Auth
+    # Authentifizierung
     login,
     register,
     # Dashboard
@@ -34,22 +32,21 @@ from mainapp.backend import (
     api_reject_role,
     admin_approve_role_request,
     admin_reject_role_request,
-    # Data Export/Import
+    # Json download/upload
     export_user_data,
     import_user_data,
 )
 
 
 def index(request):
-    """Keep compatibility: redirect root index to startseite."""
+    
     return redirect('startseite')
 
 
 def logout(request):
-    """Clear session and redirect to login."""
+    
     request.session.flush()
     return redirect('login')
-
 
 # Alias for compatibility
 admin_toggle_user_active = admin_toggle_user  

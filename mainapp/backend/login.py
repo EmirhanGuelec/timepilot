@@ -1,5 +1,5 @@
-from django.shortcuts import render, redirect, get_object_or_404
-from mainapp.models import User, Role, Module, Arbeitsbericht
+from django.shortcuts import render, redirect
+from mainapp.models import User
 
 
 def login(request):

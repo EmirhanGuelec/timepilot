@@ -36,8 +36,9 @@ def export_user_data(request):
         except User.DoesNotExist:
             return HttpResponse('User not found', status=404)
     else:
-        # No target: default behavior — allow VIP users to export their own data
-        if not session_user.role or session_user.role.name != 'VIP Anwender':
+        # No target: default behavior — allow VIP users and Admins to export their own data
+        if not session_user.role or session_user.role.name not in ['VIP Anwender', 'Administrator']:
+            messages.error(request, f'Nur VIP-Benutzer und Administratoren können Daten exportieren. Ihre Rolle: {session_user.role.name if session_user.role else "Keine"}')
             return redirect('startseite')
         user = session_user
 
@@ -67,8 +68,9 @@ def export_user_data(request):
         })
 
     filename = f'timepilot_data_{user.email}_{datetime.now().strftime("%Y%m%d_%H%M%S")}.json'
-    response = HttpResponse(json.dumps(user_data, indent=2, ensure_ascii=False), content_type='application/json')
+    response = HttpResponse(content_type='application/json')
     response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    json.dump(user_data, response, indent=2, ensure_ascii=False)
     return response
 
 
@@ -101,8 +103,9 @@ def import_user_data(request):
             messages.error(request, 'Zielbenutzer nicht gefunden.')
             return redirect('arbeitsberichte_liste')
     else:
-        # No target provided: VIP users import into their own account
-        if not session_user.role or session_user.role.name != 'VIP Anwender':
+        # No target provided: VIP users and Admins import into their own account
+        if not session_user.role or session_user.role.name not in ['VIP Anwender', 'Administrator']:
+            messages.error(request, 'Nur VIP-Benutzer und Administratoren können Daten importieren.')
             return redirect('startseite')
         user = session_user
 
@@ -115,8 +118,7 @@ def import_user_data(request):
 
     try:
         # Read and parse JSON
-        file_content = file.read().decode('utf-8')
-        data = json.loads(file_content)
+        data = json.load(file)
 
         # Validate structure
         if 'arbeitsberichte' not in data:
