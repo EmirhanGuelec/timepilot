@@ -107,3 +107,24 @@ function getCookie(name) {
     }
     return cookieValue;
 }
+
+// Initialize event listeners when DOM is loaded
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Profilseite JavaScript geladen');
+    
+    const passwortBtn = document.getElementById('passwort-btn');
+    const rolleBtn = document.getElementById('rolle-btn');
+    
+    console.log('Passwort Button gefunden:', passwortBtn);
+    console.log('Rolle Button gefunden:', rolleBtn);
+    
+    if (passwortBtn) {
+        passwortBtn.addEventListener('click', togglePasswordEdit);
+        console.log('Passwort Button Event-Listener hinzugefügt');
+    }
+    
+    if (rolleBtn) {
+        rolleBtn.addEventListener('click', toggleRoleEdit);
+        console.log('Rolle Button Event-Listener hinzugefügt');
+    }
+});

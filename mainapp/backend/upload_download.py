@@ -3,16 +3,21 @@ from django.shortcuts import  redirect
 from django.http import  HttpResponse
 from django.views.decorators.http import require_http_methods
 import json
+import csv
+
+from xml.etree.ElementTree import Element, SubElement, tostring
+from xml.dom import minidom
 from mainapp.models import User, Module, Arbeitsbericht
 from django.contrib import messages
 from datetime import datetime
 
 @require_http_methods(["GET"])
 def export_user_data(request):
-    """Export user data as JSON.
+    """Export user data as JSON, CSV, or XML.
 
     - Regular VIP users may export their own data.
     - Administrators may export any user's data by supplying `email` GET parameter.
+    - Format can be specified via `format` GET parameter (json, csv, xml). Default is json.
     """
     session_user_id = request.session.get('user_id')
     if not session_user_id:
@@ -20,6 +25,7 @@ def export_user_data(request):
 
     # Determine if admin requested another user's export
     target_email = request.GET.get('email')
+    export_format = request.GET.get('format', 'json').lower()
 
     try:
         session_user = User.objects.get(id=session_user_id)
@@ -42,7 +48,20 @@ def export_user_data(request):
             return redirect('startseite')
         user = session_user
 
-    # Collect user data (exclude password)
+    # Collect arbeitsberichte
+    arbeitsberichte = Arbeitsbericht.objects.filter(user=user).order_by('datum')
+
+    # Export based on format
+    if export_format == 'csv':
+        return _export_csv(user, arbeitsberichte)
+    elif export_format == 'xml':
+        return _export_xml(user, arbeitsberichte)
+    else:  # default to json
+        return _export_json(user, arbeitsberichte)
+
+
+def _export_json(user, arbeitsberichte):
+    """Export data as JSON."""
     user_data = {
         'user': {
             'first_name': user.first_name,
@@ -55,7 +74,6 @@ def export_user_data(request):
         'arbeitsberichte': []
     }
 
-    arbeitsberichte = Arbeitsbericht.objects.filter(user=user)
     for bericht in arbeitsberichte:
         user_data['arbeitsberichte'].append({
             'id': bericht.id,
@@ -71,6 +89,64 @@ def export_user_data(request):
     response = HttpResponse(content_type='application/json')
     response['Content-Disposition'] = f'attachment; filename="{filename}"'
     json.dump(user_data, response, indent=2, ensure_ascii=False)
+    return response
+
+
+def _export_csv(user, arbeitsberichte):
+    """Export data as CSV."""
+    filename = f'timepilot_data_{user.email}_{datetime.now().strftime("%Y%m%d_%H%M%S")}.csv'
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    
+    # Add BOM for Excel compatibility
+    response.write('\ufeff')
+    
+    writer = csv.writer(response)
+    
+    # Header
+    writer.writerow(['Datum', 'Modul', 'Dauer (Minuten)', 'Bericht'])
+    
+    # Data rows
+    for bericht in arbeitsberichte:
+        writer.writerow([
+            bericht.datum.strftime('%d.%m.%Y'),
+            bericht.modul.name,
+            bericht.minuten,
+            bericht.bericht
+        ])
+    
+    return response
+
+
+def _export_xml(user, arbeitsberichte):
+    """Export data as XML."""
+    # Create root element
+    root = Element('timepilot_data')
+    
+    # User info
+    user_elem = SubElement(root, 'user')
+    SubElement(user_elem, 'first_name').text = user.first_name
+    SubElement(user_elem, 'last_name').text = user.last_name
+    SubElement(user_elem, 'email').text = user.email
+    SubElement(user_elem, 'role').text = user.role.name if user.role else ''
+    
+    # Arbeitsberichte
+    berichte_elem = SubElement(root, 'arbeitsberichte')
+    for bericht in arbeitsberichte:
+        bericht_elem = SubElement(berichte_elem, 'arbeitsbericht')
+        SubElement(bericht_elem, 'id').text = str(bericht.id)
+        SubElement(bericht_elem, 'datum').text = bericht.datum.isoformat()
+        SubElement(bericht_elem, 'modul').text = bericht.modul.name
+        SubElement(bericht_elem, 'minuten').text = str(bericht.minuten)
+        SubElement(bericht_elem, 'bericht').text = bericht.bericht
+    
+    # Pretty print XML
+    xml_str = minidom.parseString(tostring(root, encoding='utf-8')).toprettyxml(indent='  ', encoding='utf-8')
+    
+    filename = f'timepilot_data_{user.email}_{datetime.now().strftime("%Y%m%d_%H%M%S")}.xml'
+    response = HttpResponse(content_type='application/xml')
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    response.write(xml_str)
     return response
 
 

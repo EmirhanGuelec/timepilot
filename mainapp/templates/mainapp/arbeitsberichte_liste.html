@@ -5,12 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TimePilot — Meine Arbeitsberichte</title>
-    <link rel="stylesheet" href="{% static 'css/index.css' %}">
+    <link rel="stylesheet" href="{% static 'css/all.css' %}">
     <style>
         .berichte-container {
             max-width: 1200px;
             margin: 40px auto;
             padding: 20px;
+            padding-top: 100px;
+            padding-bottom: 100px;
         }
         
         .header-actions {
@@ -130,7 +132,7 @@
             <div style="display:flex; gap:10px; align-items:center;">
                 <a href="{% url 'arbeitsbericht_erstellen' %}" class="btn btn-primary">+ Neuer Bericht</a>
                 <a href="{% url 'zeit_bericht' %}" class="btn btn-secondary">Zeitbericht anzeigen / Drucken</a>
-                <button id="download-json-btn" class="btn btn-secondary">Download JSON</button>
+                <button id="download-btn" class="btn btn-secondary">Download</button>
                 <label class="btn btn-secondary" for="upload-json-input" style="margin:0; cursor:pointer;">Upload JSON
                     <input id="upload-json-input" type="file" name="data_file" accept=".json" style="display:none;" />
                 </label>
@@ -192,22 +194,52 @@
     </form>
 
     <!-- Admin selection modal for download -->
-    <div id="admin-download-modal" style="display:none; position:fixed; left:0; right:0; top:0; bottom:0; background:rgba(0,0,0,0.5); align-items:center; justify-content:center;">
+    <div id="admin-download-modal" style="display:none; position:fixed; left:0; right:0; top:0; bottom:0; background:rgba(0,0,0,0.5); align-items:center; justify-content:center; z-index:1000;">
         <div style="background:#fff; padding:20px; border-radius:6px; width:90%; max-width:480px;">
-            <h3>Wähle Benutzer zum Herunterladen</h3>
+            <h3>Daten exportieren</h3>
             {% if all_users %}
-            <select id="admin-user-select" style="width:100%; padding:8px; margin-top:8px;">
-                <option value="">-- Bitte wählen --</option>
-                {% for u in all_users %}
-                <option value="{{ u.email }}">{{ u.display }}</option>
-                {% endfor %}
-            </select>
+            <div style="margin-top:12px;">
+                <label style="display:block; margin-bottom:4px;">Benutzer:</label>
+                <select id="admin-user-select" style="width:100%; padding:8px;">
+                    <option value="">-- Bitte wählen --</option>
+                    {% for u in all_users %}
+                    <option value="{{ u.email }}">{{ u.display }}</option>
+                    {% endfor %}
+                </select>
+            </div>
             {% else %}
             <p>Keine Benutzer verfügbar.</p>
             {% endif %}
-            <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+            <div style="margin-top:12px;">
+                <label style="display:block; margin-bottom:4px;">Dateiformat:</label>
+                <select id="format-select" style="width:100%; padding:8px;">
+                    <option value="json">JSON</option>
+                    <option value="csv">CSV</option>
+                    <option value="xml">XML</option>
+                </select>
+            </div>
+            <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px;">
                 <button id="admin-download-cancel" class="btn btn-secondary">Abbrechen</button>
                 <button id="admin-download-confirm" class="btn btn-primary">Herunterladen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Format selection modal for non-admin users -->
+    <div id="format-modal" style="display:none; position:fixed; left:0; right:0; top:0; bottom:0; background:rgba(0,0,0,0.5); align-items:center; justify-content:center; z-index:1000;">
+        <div style="background:#fff; padding:20px; border-radius:6px; width:90%; max-width:400px;">
+            <h3>Dateiformat wählen</h3>
+            <div style="margin-top:12px;">
+                <label style="display:block; margin-bottom:4px;">Exportformat:</label>
+                <select id="user-format-select" style="width:100%; padding:8px;">
+                    <option value="json">JSON</option>
+                    <option value="csv">CSV</option>
+                    <option value="xml">XML</option>
+                </select>
+            </div>
+            <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px;">
+                <button id="format-cancel" class="btn btn-secondary">Abbrechen</button>
+                <button id="format-confirm" class="btn btn-primary">Download</button>
             </div>
         </div>
     </div>
@@ -237,33 +269,62 @@
             });
 
             // Download handling
-            const downloadBtn = document.getElementById('download-json-btn');
+            const downloadBtn = document.getElementById('download-btn');
             const adminModal = document.getElementById('admin-download-modal');
+            const formatModal = document.getElementById('format-modal');
             const adminCancel = document.getElementById('admin-download-cancel');
             const adminConfirm = document.getElementById('admin-download-confirm');
             const adminSelect = document.getElementById('admin-user-select');
+            const formatSelect = document.getElementById('format-select');
+            const formatCancel = document.getElementById('format-cancel');
+            const formatConfirm = document.getElementById('format-confirm');
+            const userFormatSelect = document.getElementById('user-format-select');
 
             downloadBtn && downloadBtn.addEventListener('click', function(){
                 if (isAdmin) {
-                    // show modal
+                    // show admin modal (user + format selection)
                     adminModal.style.display = 'flex';
                 } else {
-                    // non-admin: direct download (current user's data)
-                    window.location.href = '{% url "export_user_data" %}';
+                    // show format selection modal for non-admin
+                    formatModal.style.display = 'flex';
                 }
             });
 
-            adminCancel && adminCancel.addEventListener('click', function(ev){ ev.preventDefault(); adminModal.style.display = 'none'; });
+            // Admin modal handlers
+            adminCancel && adminCancel.addEventListener('click', function(ev){ 
+                ev.preventDefault(); 
+                adminModal.style.display = 'none'; 
+            });
 
             adminConfirm && adminConfirm.addEventListener('click', function(ev){
                 ev.preventDefault();
                 const email = adminSelect ? adminSelect.value : '';
+                const format = formatSelect ? formatSelect.value : 'json';
                 if (!email) { alert('Bitte einen Benutzer auswählen.'); return; }
-                // navigate to export endpoint with email param
+                
+                // navigate to export endpoint with email and format params
                 const url = new URL('{% url "export_user_data" %}', window.location.origin);
                 url.searchParams.set('email', email);
+                url.searchParams.set('format', format);
                 window.location.href = url.toString();
                 adminModal.style.display = 'none';
+            });
+
+            // Format modal handlers (non-admin)
+            formatCancel && formatCancel.addEventListener('click', function(ev){ 
+                ev.preventDefault(); 
+                formatModal.style.display = 'none'; 
+            });
+
+            formatConfirm && formatConfirm.addEventListener('click', function(ev){
+                ev.preventDefault();
+                const format = userFormatSelect ? userFormatSelect.value : 'json';
+                
+                // navigate to export endpoint with format param
+                const url = new URL('{% url "export_user_data" %}', window.location.origin);
+                url.searchParams.set('format', format);
+                window.location.href = url.toString();
+                formatModal.style.display = 'none';
             });
         })();
     </script>
